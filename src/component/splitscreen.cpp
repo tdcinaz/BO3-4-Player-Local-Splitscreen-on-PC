@@ -450,6 +450,8 @@ namespace splitscreen
 			// original loop.
 			hook_if_stock(lobby_add_all_hook, lobby_add_all_rva, lobby_add_all_prologue,
 			              lobby_add_all_stub);
+			// Diagnostic builds: log every lobby member add (A5, garbled main-menu join).
+			trace_lobby_adds();
 			// Deactivating splitscreen must take player 3 out too (guest_signin_stub).
 			hook_if_stock(lobbyvm_local_leave_hook, lobbyvm_local_leave_rva,
 			              lobbyvm_local_leave_prologue, lobbyvm_local_leave_stub);

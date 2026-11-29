@@ -1,4 +1,4 @@
-BO3 Local Splitscreen 2.7.0  -  build {VERSION}
+BO3 Local Splitscreen 2.8.0  -  build {VERSION}
 ================================================
 
 Up to FOUR local split-screen players for Call of Duty: Black Ops III on PC -
@@ -6,6 +6,26 @@ Zombies and Multiplayer (offline custom games, bots work too). An ezz BOIII
 plugin. Local (offline) play only.
 
 This is a BETA. Please report what works and what does not.
+
+
+NEW IN 2.8.0
+------------
+By MarshmallowBoy (GitHub) - thank you!
+* New: SPLITSCREEN SETTINGS in the offline main menu and the LAN lobby -
+  give each of the four players a name, use the "PLAYER 1 - PLAYER 4" preset
+  or reset to the original names. The names are saved in
+  boiii_players\splitscreen_names.cfg and show on the scoreboard and above
+  the players' heads (confirmed by their author in a 2-player Zombies match).
+* Changed: the lobby lists the local players in controller order, and leaving
+  with B and joining again with A is more reliable.
+* Stability: safer start of the mod, extra players are only enabled when all
+  the memory they need could be prepared (otherwise the game stays at two),
+  and fixes in the lighting data for players 3 and 4, the stats cache and the
+  update notice.
+* Not yet tested in a game with this version: 3-4 players and Multiplayer.
+  Please report how it goes.
+
+Updating from 2.2 - 2.7.0: extract this zip over the old files.
 
 
 NEW IN 2.7.0
@@ -388,6 +408,8 @@ The zip adds only these files:
     boiii\plugins\bo3_local_splitscreen.dll   (the mod; ezz loads it)
     boiii\ui_scripts\zz_table_insert\
     boiii\ui_scripts\zz_splitscreen\
+    boiii\ui_scripts\zz_splitscreen_roster\
+    boiii\ui_scripts\zz_splitscreen_settings\   (player names)
     boiii\ui_scripts\zz_mplan\            (MULTIPLAYER in PLAY OFFLINE)
 
 No game files are replaced by this mod. ezz BOIII lists the plugins it
@@ -430,12 +452,16 @@ never changed.
 
 UNINSTALL
 ---------
-Delete boiii\plugins\bo3_local_splitscreen.dll and the three ui_scripts
+Delete boiii\plugins\bo3_local_splitscreen.dll and the five ui_scripts
 folders listed under INSTALL.
 
 
 KNOWN ISSUES
 ------------
+* Player 3 may need two A presses to join, and the join hint can disappear
+  after player 2 has joined.
+* In one test under ezz BOIII 3.1, CHANGE MAP did not react in the offline
+  lobby. The cause is open - reports welcome.
 * Let players 3 and 4 join in the lobby (after choosing ZOMBIES or
   MULTIPLAYER), not in the main menu - a controller joining in the main
   menu can get a garbled name.

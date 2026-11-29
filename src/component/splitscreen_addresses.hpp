@@ -3558,6 +3558,13 @@ namespace splitscreen
 	inline constexpr uint8_t lobby_get_network_mode_bytes[] = {
 		0x8B, 0x05, 0x26, 0x2B, 0x7F, 0x13, 0xC3,
 	};
+	// trace_lobby_adds (DIAG only, 13_lobby_join.inl): LobbySession_AddClientAtPosition (ezz
+	// symbol 0x141EF3330; PS4 0xCDE770). The midhook takes `mov rax,rsp; push r12` (both
+	// position-independent; rax is the frame base the function builds on, and the trampoline
+	// returns with rsp unchanged). Arguments at the site: rcx controller, rdx session,
+	// r8 xuid, r9 gamertag; [rsp] = return address.
+	inline constexpr uint32_t lobby_add_client_rva = 0x01EF3330;
+	inline constexpr uint8_t lobby_add_client_entry[] = {0x48, 0x8B, 0xC4, 0x41, 0x54};
 	inline constexpr uint32_t lobby_add_all_rva = 0x01ECAB00;
 	inline constexpr uint8_t lobby_add_all_prologue[] = {
 		0x48, 0x8B, 0xC4, 0x57, 0x41, 0x54, 0x41, 0x55,

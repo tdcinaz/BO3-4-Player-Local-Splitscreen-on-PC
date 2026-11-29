@@ -132,6 +132,13 @@ crash; the power switch was not reached. Lead from the PS4 coverage list:
 `s_fxGpuClientData[4]` (GPU effects per client, 17 users) - its PC users are
 Arxan-encrypted in the static image, so they need a live code dump. Help
 wanted: an ezz crash zip (%LOCALAPPDATA%\boiii\minidumps) from this crash.
+**Addressed in 2.7.0 by PR 3 (Dodell-2007):** per-view lighting objects stored a value and a
+skip flag for 2 clients only; clients 2/3 overwrote clients 0/1's flags and the Umbra gate id,
+and the gate test read id 0 and faulted at `0x01C8DA0C`. A third report (Nexus bug, 2026-11-11,
+2.6.9 + ezz 3.0, Shadows of Evil with 3-4 players: crashes while loading or during play) has
+exactly this crash: AV at `0x01C8DA0C`, next frames `0x01CBE64B` (inside the lighting-object
+flag test PR 3 redirects, `0x01CBE639`-`0x01CBE66F`) and `0x01CBD3AA`. Confirmed fixed only by
+PR 3's author so far; a 2.7.0 report from that user would close it.
 
 ### A12. Workshop maps and mods (user reports 2026-10)
 **Reproduced 2026-10-16 (2 of 2): 4 players on the Workshop map FIVE (zm_pentagon) crash while
@@ -167,6 +174,20 @@ message handlers write the join agreement into the array the mod had moved, so n
 hosted (EZZ_REQUIRED_CHANGES item 17; the mod gives those two handlers back to the engine).
 Verified 2026-11-21: ezz 3.1, 3 players in a Zombies match on Der Eisendrache, panes placed
 right. Still to test: 4 players, Multiplayer, ezz 3.1's main-menu "press A to join".
+
+### A18. CHANGE MAP does nothing under ezz 3.1 with the mod (2026-11-21) - cause open
+Zombies offline lobby, ezz 3.1.0 + 2.7.0 (DIAG build, same code): clicking CHANGE MAP does
+nothing with 4 players; with 1 player the map menu returns straight to the lobby. No error in
+ezz's console. Under ezz 3.0 + the mod map changes worked (October: MP maps, FIVE). ezz's
+change-map categories script is byte-identical in 3.0 and 3.1. NOT yet checked: the same click
+without the mod under ezz 3.1 (move boiii/plugins/bo3_local_splitscreen.dll and the three
+boiii/ui_scripts/zz_* folders aside) - that one test says whether ezz 3.1 or the mod (2.7.0's
+ezz 3.1 fixes, PR 3's Lua) breaks it.
+
+### A19. Lobby: no arrow beside the 4th player's name (2026-11-21)
+4 players in the Zombies lobby: rows 1-3 show the arrow at the left of the name, the 4th row
+does not. The 1.0 screenshot (2026-09-28, the lobby image on the Nexus page) shows it on all
+four rows. Cosmetic as far as seen; when it started is unknown.
 
 ### A14. Shadows of Evil Easter egg: swords missing for players 2/3 (user report 2026-10)
 3 players: after the flag step, two of the three players had no sword, so the fight

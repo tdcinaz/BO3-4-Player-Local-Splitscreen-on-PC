@@ -826,3 +826,74 @@
 				run_cl_init_for_local_client2();
 			}
 		}
+
+		// ---- DIAG: who adds which identity to a lobby (OPEN_PROBLEMS A5) ----
+		// A 3rd controller joining in the main menu got a lobby member row whose xuid
+		// was an address inside the game image (+0x303BD98), shown as a garbled name. The
+		// writer is only visible at runtime. This midhook on LobbySession_AddClientAtPosition
+		// logs every add: controller, xuid (flagged when it points into the image), the
+		// gamertag bytes and the caller. Diagnostic builds only; it changes nothing.
+#ifdef SS_DIAG
+		void trace_lobby_add(midhook::context& c)
+		{
+			const auto b = base();
+			const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(b);
+			const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(b + dos->e_lfanew);
+			const size_t end = b + nt->OptionalHeader.SizeOfImage;
+			const uint64_t xuid = c.r8;
+			const auto* ret = reinterpret_cast<const uint64_t*>(midhook::site_rsp(c));
+			const uint64_t caller = readable(ret, sizeof(*ret)) ? *ret : 0;
+
+			char name[64] = "?";
+			const auto* tag = reinterpret_cast<const unsigned char*>(c.r9);
+			if (tag && readable(tag, 24))
+			{
+				size_t o = 0;
+				for (size_t i = 0; i < 24 && tag[i] && o + 5 < sizeof(name); ++i)
+				{
+					if (tag[i] >= 0x20 && tag[i] < 0x7F && tag[i] != '%')
+					{
+						name[o++] = static_cast<char>(tag[i]);
+					}
+					else
+					{
+						// non-printable bytes as <XX>, so a garbled name shows its raw bytes
+						o += std::snprintf(name + o, sizeof(name) - o, "<%02X>", tag[i]);
+					}
+				}
+				name[o] = '\0';
+			}
+			char where[48] = "outside";
+			if (caller >= b && caller < end)
+			{
+				std::snprintf(where, sizeof(where), "game+0x%llX", static_cast<unsigned long long>(caller - b));
+			}
+			if (xuid >= b && xuid < end)
+			{
+				note("lobby add: ctrl %d xuid = GAME+0x%llX (an address, not an xuid) name '%s' caller %s",
+				     static_cast<int>(c.rcx), static_cast<unsigned long long>(xuid - b), name, where);
+			}
+			else
+			{
+				note("lobby add: ctrl %d xuid 0x%llX name '%s' caller %s", static_cast<int>(c.rcx),
+				     static_cast<unsigned long long>(xuid), name, where);
+			}
+		}
+
+		void trace_lobby_adds()
+		{
+			if (midhook::install(base() + lobby_add_client_rva, lobby_add_client_entry,
+			                     sizeof(lobby_add_client_entry), &trace_lobby_add, &allocate_near_module))
+			{
+				note("lobby add trace: installed at 0x%X", lobby_add_client_rva);
+			}
+			else
+			{
+				note("lobby add trace: NOT installed - entry bytes differ at 0x%X", lobby_add_client_rva);
+			}
+		}
+#else
+		void trace_lobby_adds()
+		{
+		}
+#endif
