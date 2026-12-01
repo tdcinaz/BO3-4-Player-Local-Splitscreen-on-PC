@@ -403,19 +403,30 @@ local function assert_additional_widget(s, widget, menu, controller, ezz)
 	assert(widget.stateConditions[5].stateName == "SplitscreenButtonPC")
 	assert(widget.stateConditions[5].condition ~= widget.stock_pc_condition)
 	assert(widget.stateConditions[5].condition(menu, widget, {allowed = true, play = true}) == false)
-	s.network = 2
-	assert(widget.stateConditions[6].condition(menu, widget, {allowed = true}) == true)
+	-- Online (2 LIVE) seats a second player too, capped at two local players.
+	local saved_active, saved_used = s.active[1], s.used[2]
+	s.network, s.active[1], s.used[2] = 2, false, false
+	assert(widget.stateConditions[6].condition(menu, widget, {allowed = true}) == true) -- No free pad.
 	assert(widget.stateConditions[6].condition(menu, widget, {allowed = false}) == false)
+	s.active[1] = true
+	assert(widget.stateConditions[6].condition(menu, widget, {allowed = true}) == false) -- Join hint wins.
+	s.used[2] = true
+	assert(widget.stateConditions[6].condition(menu, widget, {allowed = true}) == true) -- LIVE cap reached.
 	s.network = 0
+	assert(widget.stateConditions[6].condition(menu, widget, {allowed = true}) == false) -- Offline seats a third.
+	s.active[1], s.used[2] = saved_active, saved_used
 	if ezz then
 		local state = widget.stateConditions[3]
 		assert(state.stateName == "AddControllerState_Play" and state.condition ~= widget.ezz_condition)
-		s.network = 2 -- Online still delegates to ezz's original condition.
+		-- Online the hint follows the mod's own join rules, not ezz's original condition.
+		s.network, s.active[1], s.used[2] = 2, false, false
 		s.stock_hint_waiting, s.stock_hint_allowed = true, true
-		assert(state.condition(widget, menu, {play = true}) == true)
-		s.stock_hint_allowed = false
-		assert(state.condition(widget, menu, {play = false}) == false)
-		s.network = 0
+		assert(state.condition(widget, menu, {play = true}) == false) -- No free pad.
+		s.active[1], s.stock_hint_allowed = true, false
+		assert(state.condition(widget, menu, {play = false}) == true)
+		s.used[2] = true
+		assert(state.condition(widget, menu, {play = true}) == false) -- LIVE cap reached.
+		s.network, s.active[1], s.used[2] = 0, saved_active, saved_used
 	end
 end
 
@@ -518,19 +529,24 @@ function tests.used_controller_rejected(production)
 	assert(#s.calls == 0)
 end
 
-function tests.online_and_missing_network_rejected(production)
+function tests.missing_network_rejected_online_capped_at_two(production)
 	local s = fixture(production)
 	local menu = s:menu()
-	s.network = 2
-	LobbyAddLocalClient(menu, 1)
-	assert(s:press(menu, 1).value == 1)
 	Engine.GetLobbyNetworkMode = nil
 	LobbyAddLocalClient(menu, 1)
 	assert(s:press(menu, 1).value == 1)
 	assert(#s.calls == 0 and #s.models == 0 and not menu.__zz_console_join)
-	Engine.GetLobbyNetworkMode = function() return 1 end -- LAN is allowed.
+	Engine.GetLobbyNetworkMode = function() return s.network end
+	s.network, s.used[2] = 2, true
 	LobbyAddLocalClient(menu, 1)
-	assert(#s.calls == 1)
+	assert(#s.calls == 0) -- LIVE (online) cap: two local players, as in the stock game.
+	s.used[2] = false
+	assert(s:press(menu, 1).value == 0) -- Online A seats a second player.
+	assert(#s.calls == 1 and s.calls[1].controller == 1 and menu.__zz_console_join)
+	s.network = 1 -- LAN keeps the four-seat room.
+	s.used[1], s.used[2] = true, true
+	LobbyAddLocalClient(menu, 3)
+	assert(#s.calls == 2 and s.calls[2].controller == 3)
 end
 
 function tests.full_lobby_rejected_without_reserving(production)

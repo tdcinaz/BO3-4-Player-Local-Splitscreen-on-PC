@@ -438,7 +438,7 @@ PLAY
 2. Main menu: PLAY OFFLINE first, then ZOMBIES or MULTIPLAYER.
    Important: players 3 and 4 can only join the offline lobby. ezz BOIII's
    normal lobby is online, and online play allows two players per PC (the
-   game's own rule).
+   game's own rule) - there player 2 joins with A as described below.
 3. In the lobby, every extra player presses A on their controller to join.
    B on that controller leaves again.
    ("Activate Splitscreen" also adds the next waiting controller;

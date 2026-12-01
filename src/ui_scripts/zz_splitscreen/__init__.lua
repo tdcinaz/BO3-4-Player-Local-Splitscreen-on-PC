@@ -70,17 +70,33 @@ local toggle_widgets_wrapped = setmetatable({}, {__mode = "k"})
 local prompt_widgets = setmetatable({}, {__mode = "k"})
 local guest_a = {} -- One physical ButtonBits gesture, shared by every lobby/root.
 
-local function offline_frontend(menu)
-	local network = Engine.GetLobbyNetworkMode ~= nil and Engine.GetLobbyNetworkMode() or nil
+-- LobbyNetworkMode: 0 LOCAL, 1 LAN, 2 LIVE. LIVE (online) allows two local players, as in the stock game.
+local NETWORK_LIVE = 2
+local LIVE_MAX_LOCAL_PLAYERS = 2
+
+local function lobby_network_mode()
+	return Engine.GetLobbyNetworkMode ~= nil and Engine.GetLobbyNetworkMode() or nil
+end
+
+local function join_frontend(menu)
+	local network = lobby_network_mode()
 	return menu ~= nil and menu.menuName == "Lobby"
 		and (menu.getParent == nil or menu:getParent() ~= nil)
-		and (network == 0 or network == 1)
+		and (network == 0 or network == 1 or network == NETWORK_LIVE)
 		and (Engine.IsInGame == nil or not Engine.IsInGame())
 		and (Engine.GetCurrentMap == nil or Engine.GetCurrentMap() == "core_frontend")
 end
 
+local function max_local_players()
+	local max = Dvar.lobby_maxLocalPlayers ~= nil and Dvar.lobby_maxLocalPlayers:get() or 2
+	if lobby_network_mode() == NETWORK_LIVE and max > LIVE_MAX_LOCAL_PLAYERS then
+		max = LIVE_MAX_LOCAL_PLAYERS
+	end
+	return max
+end
+
 local function lobby_accepts_input(menu)
-	return offline_frontend(menu) and not menu.occludedBy
+	return join_frontend(menu) and not menu.occludedBy
 		and not menu.m_inputDisabled and not menu.m_disableAllButtonActions
 end
 
@@ -149,7 +165,7 @@ local function lobby_nav_model()
 end
 
 local function same_join_context(request, controller)
-	return offline_frontend(request.menu)
+	return join_frontend(request.menu)
 		and Engine.GetLobbyNetworkMode() == request.network
 		and (request.port == nil or known_pad_port(controller) == request.port)
 		and (request.nav_model == nil or (lobby_nav_model() == request.nav_model
@@ -169,11 +185,10 @@ local function reserve_join(menu, controller, stock_add)
 			return false
 		end
 	end
-	if not offline_frontend(menu) then
+	if not join_frontend(menu) then
 		return false
 	end
-	local max = Dvar.lobby_maxLocalPlayers ~= nil and Dvar.lobby_maxLocalPlayers:get() or 2
-	if Engine.GetUsedControllerCount() >= max then
+	if Engine.GetUsedControllerCount() >= max_local_players() then
 		return false
 	end
 	local port = known_pad_port(controller)
@@ -348,12 +363,13 @@ local function console_handle_button_press(menu, controller, button, model)
 			Engine.SetModelValue(model, 0)
 		end
 	else
-		-- Offline lobbies only (PLAY OFFLINE: network mode 0 LOCAL / 1 LAN). In the
-		-- online menus (2 LIVE) an extra controller's press is dropped, as on stock
-		-- PC. Measured 2026-09-29: a controller plugged in at the online main menu
-		-- joined on its first A press, the game stalled ~25 s re-hosting the online
-		-- party and showed a second player. Players 3/4 are offline-only anyway.
-		if Engine.GetLobbyNetworkMode == nil or Engine.GetLobbyNetworkMode() == 2 then
+		-- Offline lobbies (0 LOCAL / 1 LAN) seat up to four players; online (2 LIVE)
+		-- seats a second player only, the game's own limit (max_local_players).
+		-- 2.2.1-2.8.0 dropped online presses: measured 2026-09-29, a pad plugged in at
+		-- the online main menu joined on its first A press and the game stalled ~25 s
+		-- re-hosting the online party. Re-enabled because it also broke the stock
+		-- two-player online splitscreen (A did nothing in the online lobby).
+		if Engine.GetLobbyNetworkMode == nil then
 			return
 		end
 		-- A joins, nothing else (measured 2026-10-01: the D-pad of a freshly plugged
@@ -432,8 +448,8 @@ local function process_pending_joins()
 		local request = join_pending[c]
 		if request ~= nil then
 			local menu = request.menu
-			local network = Engine.GetLobbyNetworkMode ~= nil and Engine.GetLobbyNetworkMode() or nil
-			local max = Dvar.lobby_maxLocalPlayers ~= nil and Dvar.lobby_maxLocalPlayers:get() or 2
+			local network = lobby_network_mode()
+			local max = max_local_players()
 			if request.expires <= join_epoch or leave_pending[c] ~= nil then
 				join_pending[c] = nil
 			elseif Engine.IsControllerBeingUsed(c) == true then
@@ -444,7 +460,7 @@ local function process_pending_joins()
 				end
 			elseif not same_join_context(request, c) or menu == nil or menu.menuName ~= "Lobby"
 				or (menu.getParent ~= nil and menu:getParent() == nil)
-				or (network ~= 0 and network ~= 1)
+				or (network ~= 0 and network ~= 1 and network ~= NETWORK_LIVE)
 				or (Engine.IsInGame ~= nil and Engine.IsInGame())
 				or (Engine.GetCurrentMap ~= nil and Engine.GetCurrentMap() ~= "core_frontend")
 				or Engine.GetUsedControllerCount() >= max then
@@ -701,8 +717,7 @@ local function install()
 				end
 			end
 			local function hint_eligible()
-				local max = Dvar.lobby_maxLocalPlayers ~= nil and Dvar.lobby_maxLocalPlayers:get() or 2
-				return lobby_accepts_input(menu) and Engine.GetUsedControllerCount() < max
+				return lobby_accepts_input(menu) and Engine.GetUsedControllerCount() < max_local_players()
 					and free_pad_controller() ~= nil
 			end
 			for _, state in ipairs(widget.stateConditions or {}) do
@@ -711,7 +726,7 @@ local function install()
 					state.condition = function() return false end
 				elseif state.stateName == "AddControllerState_Play" then
 					state.condition = function(...)
-						if offline_frontend(menu) then return hint_eligible() end
+						if join_frontend(menu) then return hint_eligible() end
 						return original == nil or original(...)
 					end
 				else

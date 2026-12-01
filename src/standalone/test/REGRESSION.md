@@ -109,8 +109,8 @@ production loads; the stock-toggle double records calls and can maliciously seat
 controller 1 to detect accidental delegation. Tests exercise the exported
 wrapped `LobbyAddLocalClient`, `LobbySplitscreenToggle`, `CoD.Menu.HandleButtonPress`, and real registered
 watcher handlers: delayed-seat deduplication across menus, distinct pending pads,
-pending/seated port conflicts, unknown ports, invalid/used controllers, online or
-missing network mode, full lobbies, busy queues, retry at exactly six ticks of
+pending/seated port conflicts, unknown ports, invalid/used controllers, missing
+network mode, the two-player online (LIVE) cap, full lobbies, busy queues, retry at exactly six ticks of
 **one** watcher (not both roots), consumed join events, A-only/model reset and
 missing-enum denial, localization with `pcall = nil`, and already-used controller
 navigation. Guest B tests cover each controller's targeted removal, busy-queue
@@ -235,3 +235,11 @@ variants**: **zero failures and zero skips**. Changes are limited to the two Lua
 regression suites and this test document. No production edits, commit, game
 launch, or deployment were performed. These results validate mocks, not live
 widget rendering, input routing, or engine API availability.
+
+Online two-player join follow-up on 2026-12-01: `zz_splitscreen` now seats a
+second local player in online (LIVE) lobbies, capped at two, and the online join
+hint follows the same rule. The runner's Lua stage passed **66 lobby, 24 settings
+and 32 roster Lua scenarios and both table-insert variants** with zero failures;
+the three updated lobby scenarios fail against the previous script. Native suites
+were not run (no C++ compiler on the Windows validation machine; no native source
+changed). Two-player online joining was confirmed in game with ezz BOIII.
