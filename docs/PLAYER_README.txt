@@ -410,6 +410,7 @@ The zip adds only these files:
     boiii\ui_scripts\zz_splitscreen\
     boiii\ui_scripts\zz_splitscreen_roster\
     boiii\ui_scripts\zz_splitscreen_settings\   (player names)
+    boiii\ui_scripts\zz_splitscreen_resolution\ (render resolution per player count)
     boiii\ui_scripts\zz_mplan\            (MULTIPLAYER in PLAY OFFLINE)
 
 No game files are replaced by this mod. ezz BOIII lists the plugins it
@@ -449,10 +450,19 @@ Players 2-4 get a copy of player 1's weapon kits and stats every time they
 join. They can change their kits for that session; player 1's own save is
 never changed.
 
+Render resolution: Graphics > Render Resolution is one setting for all
+screens, and each screen renders at that percentage of its own size. During
+a match with 2 players the mod uses 100% (sharp, native pixels), with 3 or 4
+players 50% (exactly half, so the picture scales up cleanly and runs
+faster). Your own setting is used in the menus and comes back when the
+match ends; the mod never saves its match value. If you change Render
+Resolution during a match, your choice stays until the number of players
+changes.
+
 
 UNINSTALL
 ---------
-Delete boiii\plugins\bo3_local_splitscreen.dll and the five ui_scripts
+Delete boiii\plugins\bo3_local_splitscreen.dll and the six ui_scripts
 folders listed under INSTALL.
 
 

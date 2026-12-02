@@ -114,6 +114,17 @@ def lua_test() -> bool:
         except Exception as error:
             raise RuntimeError(f"Lua roster scenario {name}: {error}") from error
         print(f"PASS optional Lua roster: {name}", flush=True)
+    resolution_source = (ROOT / "src/ui_scripts/zz_splitscreen_resolution/__init__.lua").read_text(encoding="utf-8")
+    resolution_tests = (TEST / "regression_resolution.lua").read_text(encoding="utf-8")
+    for name in sorted(LuaRuntime().execute(resolution_tests).keys()):
+        lua = LuaRuntime()
+        tests = lua.execute(resolution_tests, name="@src/standalone/test/regression_resolution.lua")
+        production = lua.compile(resolution_source, name="@src/ui_scripts/zz_splitscreen_resolution/__init__.lua")
+        try:
+            tests[name](production)
+        except Exception as error:
+            raise RuntimeError(f"Lua resolution scenario {name}: {error}") from error
+        print(f"PASS optional Lua resolution: {name}", flush=True)
     return True
 
 

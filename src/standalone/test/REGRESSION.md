@@ -192,6 +192,23 @@ scratch-buffer initialization, explicit accept without an input event, overlay
 cancellation without an input event, and duplicate completion notifications.
 `pcall`, `io`, and `os` are absent in these fixtures.
 
+### Render resolution by player count
+
+`regression_resolution.lua` executes the entire production
+`src/ui_scripts/zz_splitscreen_resolution/__init__.lua` in a fresh Lua runtime
+per scenario. Re-running the chunk after clearing its load guard models a new
+LUI VM (frontend <-> match); the hardware profile and session dvars survive it,
+and `Engine.Exec("set ...")` is buffered until the next tick, as the engine's
+command buffer is. Covered: menus never overridden; 2 players 100% and 3/4
+players 50% in a match; restore of the player's value in the next frontend VM
+and when one player is left; a match VM reload (next round) keeping the
+player's value; a Render Resolution change during a match respected until the
+player count changes; the `GetMaxSceneResolutionMultiplier` cap; one player and
+a missing engine API leaving everything untouched. `SaveHardwareProfile` and
+`SyncHardwareProfileWithDvars` fail the test if called. Whether the renderer
+applies a changed multiplier without `vid_restart` is a live-game question these
+mocks cannot answer.
+
 Offline guards require `core_frontend` and numeric network mode 0 or 1, independent
 of a missing or conflicting `Enum.LobbyNetworkMode`. Missing `Engine.IsInGame`
 still permits visible/editable settings in both offline modes; an available API
