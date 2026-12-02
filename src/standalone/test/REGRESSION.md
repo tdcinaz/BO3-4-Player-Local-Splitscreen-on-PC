@@ -178,7 +178,9 @@ before the component relocated the pad table: players 3/4 are offered only when
 `lobby_maxLocalPlayers` exceeds 2 and a guest is seated, a keyboard player 1
 choosing no pad hands it to the first padless player, choices swap pads, and the
 list lets an open dropdown keep its priority (`m_managedItemPriority`, as the
-stock Graphics/Sound lists) so rows below it cannot take its mouse clicks.
+stock Graphics/Sound lists) and disables every other row's input while it is
+open (also when the dropdown sits inside a row wrapper), chaining an existing
+`dropdown_triggered` handler once, so rows below it cannot take its mouse clicks.
 `lupa` supplies its bundled Lua runtime, not the
 game's VM. Use the existing validation environment's Python with `--require-lua`
 when Lua coverage must not be skipped.

@@ -1407,11 +1407,21 @@ local function install_controller_options(s, connected)
 		}
 	end}}
 	s:tick() -- Production wraps the data source on its watcher tick.
+	local list = {m_eventHandlers = {}}
+	function list:registerEventHandler(name, handler) self.m_eventHandlers[name] = handler end
+	function list:getItemAtPosition(row, column)
+		assert(column == 1)
+		return self.rows[row]
+	end
+	s.controller_list = list
 	return function()
-		local list = {}
 		DataSources.OptionGamepadSettingsPC.prepare(0, list)
 		local rows = {labels = {}}
-		for _, item in ipairs(list[list.customDataSourceHelper]) do
+		list.rows, list.requestedRowCount = {}, #list[list.customDataSourceHelper]
+		for i, item in ipairs(list[list.customDataSourceHelper]) do
+			local row = {}
+			function row:getParent() return list end
+			list.rows[i] = row
 			local fields = item.model.children
 			table.insert(rows.labels, fields.label.value)
 			if fields.optionController ~= nil then
@@ -1458,6 +1468,34 @@ function tests.keyboard_player_1_hands_pads_to_players_3_and_4(production)
 	assert(s.ports[0] == NO_PAD and s.ports[1] == 1 and s.ports[2] == 2 and s.ports[3] == 0)
 	open()[2](1) -- Players 2 and 3 swap pads.
 	assert(s.ports[1] == 2 and s.ports[2] == 1)
+end
+
+function tests.open_controller_dropdown_blocks_rows_below_it(production)
+	local s = fixture(production)
+	local open = install_controller_options(s, 3)
+	s.ports = {[0] = 0, [1] = 1, [2] = 2, [3] = NO_PAD}
+	s.used[1], s.pad_slots_ready = true, true
+	local list = s.controller_list
+	local earlier = 0
+	list.m_eventHandlers.dropdown_triggered = function() earlier = earlier + 1 end
+	open()
+	open() -- Rebuilt data source: one guard, still chained once.
+	local handler = list.m_eventHandlers.dropdown_triggered
+	local function disabled()
+		local flags = {}
+		for i, row in ipairs(list.rows) do flags[i] = row.m_inputDisabled and "x" or "." end
+		return table.concat(flags)
+	end
+	-- Rows: look inversion, players 1-4. OptionDropdown dispatches to the first handling ancestor.
+	handler(list, {name = "dropdown_triggered", widget = list.rows[2], inUse = true})
+	assert(disabled() == "x.xxx" and earlier == 1)
+	handler(list, {name = "dropdown_triggered", widget = list.rows[2], inUse = false})
+	assert(disabled() == "....." and earlier == 2)
+	local nested = {getParent = function() return list.rows[4] end} -- Dropdown inside a row wrapper.
+	handler(list, {name = "dropdown_triggered", widget = nested, inUse = true})
+	assert(disabled() == "xxx.x")
+	handler(list, {name = "dropdown_triggered", widget = nested, inUse = false})
+	assert(disabled() == ".....")
 end
 
 return tests

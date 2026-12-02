@@ -595,6 +595,31 @@ local function controller_entry(c)
 	}
 end
 
+local function guard_open_dropdown(list)
+	if list.__zz_dropdown_guard or list.registerEventHandler == nil or list.getItemAtPosition == nil then
+		return
+	end
+	list.__zz_dropdown_guard = true
+	local previous = list.m_eventHandlers ~= nil and list.m_eventHandlers.dropdown_triggered or nil
+	list:registerEventHandler("dropdown_triggered", function(element, event)
+		local open = {}
+		local node = event.widget
+		while node ~= nil and node ~= element do
+			open[node] = true
+			node = node.getParent ~= nil and node:getParent() or nil
+		end
+		for i = 1, element.requestedRowCount or 0 do
+			local row = element:getItemAtPosition(i, 1)
+			if row ~= nil then
+				row.m_inputDisabled = event.inUse == true and not open[row]
+			end
+		end
+		if previous ~= nil then
+			return previous(element, event)
+		end
+	end)
+end
+
 -- After the stock list is built: the stock entry (controller 1) gets the swap and the
 -- label "Player 2 controller"; players 1, 3 and 4 get entries of the same kind around it.
 local function add_controller_entries(list)
@@ -618,9 +643,13 @@ local function add_controller_entries(list)
 	end
 	-- Stock had one dropdown, the last row. With rows below an open dropdown the list's own
 	-- focus priority (LUIList.lua: 100 on gain_focus, 0 on lose_focus) lifted the row under
-	-- the mouse above the open dropdown, which then took the click. Let the dropdown own its
-	-- priority (OptionDropdown.lua: 100 while open), as the stock Graphics and Sound lists do.
+	-- the mouse above the open dropdown. Let the dropdown own its priority (OptionDropdown.lua:
+	-- 100 while open), as the stock Graphics and Sound lists do, and, as their
+	-- "dropdown_triggered" handlers do, disable the other rows while it is open: priority
+	-- only orders drawing, and a row below still took the mouse click (LUIElement.lua
+	-- MouseButtonEvent ignores an element with m_inputDisabled).
 	list.m_managedItemPriority = true
+	guard_open_dropdown(list)
 	local stock = items[stock_at]
 	Engine.SetModelValue(Engine.CreateModel(stock.model, "label"), "Player 2 controller")
 	Engine.SetModelValue(Engine.CreateModel(stock.model, "setFunction"), function(controller, port)
