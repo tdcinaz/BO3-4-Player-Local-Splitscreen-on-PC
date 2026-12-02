@@ -449,6 +449,12 @@ Players 2-4 get a copy of player 1's weapon kits and stats every time they
 join. They can change their kits for that session; player 1's own save is
 never changed.
 
+Player 1 on keyboard and mouse, players 2-4 on controllers: player 2 joins
+first with A (a controller that is not player 1's). Then open Options >
+Controls > Split Screen: it now lists Player 1 to Player 4 controller. Pick
+player 1's controller in the Player 3 (or 4) entry - player 1 keeps the
+keyboard and mouse - and that player joins with A.
+
 
 UNINSTALL
 ---------

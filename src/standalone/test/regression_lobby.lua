@@ -1355,4 +1355,105 @@ function tests.join_retry_optional_map_and_attached_menu(production)
 	assert(#s.calls == 2 and s.used[1])
 end
 
+-- Options > Controls controller list (stock StartMenu_Options_Controls_PC.lua shape).
+-- The pad table double fails if a pad reaches controller 2/3 before the component
+-- relocated the table (s.pad_slots_ready); Map leaves the previous owner without one.
+local NO_PAD = 8
+local function install_controller_options(s, connected)
+	s.pad_slots_ready = false
+	Engine.GamepadsConnectedCount = function() return connected end
+	local function slot_exists(c)
+		assert(c < 2 or s.pad_slots_ready, "pad mapped to controller " .. c .. " before its slot exists")
+	end
+	Engine.GamepadsConnectedMap = function(c, port)
+		slot_exists(c)
+		for o = 0, 3 do
+			if o ~= c and s.ports[o] == port then s.ports[o] = NO_PAD end
+		end
+		s.ports[c] = port
+	end
+	Engine.GamepadsConnectedMapAny = function(c)
+		slot_exists(c)
+		for port = 0, connected - 1 do
+			local held = false
+			for o = 0, 3 do held = held or s.ports[o] == port end
+			if not held then
+				s.ports[c] = port
+				return
+			end
+		end
+		s.ports[c] = NO_PAD
+	end
+	Engine.UnsubscribeAndFreeModel = function() end
+	local function new_model() return {value = 0, children = {}, subscribers = {}} end
+	ListHelper_GetListHelperModel = function(list)
+		list.root = list.root or new_model()
+		return list.root
+	end
+	ListHelper_CreateModelsFromTable = function(model, fields)
+		for key, value in pairs(fields) do Engine.SetModelValue(Engine.CreateModel(model, key), value) end
+	end
+	local function entry(fields)
+		local model = new_model()
+		ListHelper_CreateModelsFromTable(model, fields)
+		return {model = model, properties = {}}
+	end
+	DataSources = {OptionGamepadSettingsPC = {prepare = function(controller, list)
+		list.customDataSourceHelper, list.dataSourceController = "PC.OptionGamepadSettingsPC", controller
+		list[list.customDataSourceHelper] = {
+			entry({label = "MENU_LOOK_INVERSION", profileVarName = "input_invertpitch"}),
+			entry({label = "PLATFORM_SPLITSCREEN_CONTROLLER", profileVarName = "splitscreen_controller",
+				optionController = 1, setFunction = function() error("stock setFunction must be replaced") end}),
+		}
+	end}}
+	s:tick() -- Production wraps the data source on its watcher tick.
+	return function()
+		local list = {}
+		DataSources.OptionGamepadSettingsPC.prepare(0, list)
+		local rows = {labels = {}}
+		for _, item in ipairs(list[list.customDataSourceHelper]) do
+			local fields = item.model.children
+			table.insert(rows.labels, fields.label.value)
+			if fields.optionController ~= nil then
+				local c = fields.optionController.value
+				rows[c] = function(port) fields.setFunction.value(c, port) end
+			end
+		end
+		rows.text = table.concat(rows.labels, ",")
+		return rows
+	end
+end
+
+function tests.controller_list_offers_players_3_4_once_pad_slots_exist(production)
+	local s = fixture(production)
+	local open = install_controller_options(s, 2)
+	s.ports = {[0] = 0, [1] = 1, [2] = NO_PAD, [3] = NO_PAD}
+	local two = "MENU_LOOK_INVERSION,Player 1 controller,Player 2 controller"
+	assert(open().text == two) -- Host alone: slots 2/3 are not relocated yet.
+	open()[0](NO_PAD) -- Player 1 to keyboard: padless controller 2 must not be touched.
+	assert(s.ports[0] == NO_PAD and s.ports[2] == NO_PAD)
+	s.ports[0], s.used[1], s.max = 0, true, 2 -- Players 3/4 disabled (or online).
+	assert(open().text == two)
+	s.max, s.pad_slots_ready = 4, true
+	assert(open().text == two .. ",Player 3 controller,Player 4 controller")
+end
+
+function tests.keyboard_player_1_hands_pads_to_players_3_and_4(production)
+	local s = fixture(production)
+	local open = install_controller_options(s, 2)
+	s.ports = {[0] = 0, [1] = 1, [2] = NO_PAD, [3] = NO_PAD}
+	s.used[1], s.pad_slots_ready = true, true
+	open()[0](NO_PAD) -- Player 1: keyboard and mouse only; the first padless player takes it.
+	assert(s.ports[0] == NO_PAD and s.ports[1] == 1 and s.ports[2] == 0 and s.ports[3] == NO_PAD)
+
+	s = fixture(production)
+	open = install_controller_options(s, 3)
+	s.ports = {[0] = 0, [1] = 1, [2] = 2, [3] = NO_PAD}
+	s.used[1], s.used[2], s.pad_slots_ready = true, true, true
+	open()[3](0) -- Player 4 takes player 1's pad; no pad is left for player 1.
+	assert(s.ports[0] == NO_PAD and s.ports[1] == 1 and s.ports[2] == 2 and s.ports[3] == 0)
+	open()[2](1) -- Players 2 and 3 swap pads.
+	assert(s.ports[1] == 2 and s.ports[2] == 1)
+end
+
 return tests

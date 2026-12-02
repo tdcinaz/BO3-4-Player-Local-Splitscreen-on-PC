@@ -521,13 +521,32 @@ end
 -- (0x02284C30; the previous owner is left without one, 0x02284FC0) and the stock code
 -- repairs only "the other of two". PCUtility passes optionController to getFunction and
 -- setFunction, so one entry per player works with the stock widget. Entries for players
--- 3/4 appear only while they are seated: their pad slots exist only once the pad table
--- is relocated, which a seated guest guarantees. Choosing a pad that another player
--- holds swaps the two pads.
+-- 3/4 appear once their pad slots exist (extra_pad_slots_ready), also before they join,
+-- so a player 1 on keyboard and mouse can hand a pad to player 3 or 4. Choosing a pad
+-- that another player holds swaps the two pads.
 local wrapped_gamepad_prepare = nil
 
+-- The pad table has slots for controllers 2/3 only after the component relocated it
+-- (03_signin_seats.inl activate_gamepads_in_lobby); mapping a pad to them before that
+-- writes past the stock two-slot table. The component relocates it as soon as a guest
+-- is seated (gamepads_may_activate) and only when players 3/4 are enabled at all, which
+-- is also the only case in which lobby_maxLocalPlayers can exceed 2
+-- (widen_lobby_max_local_players). Only a currently seated guest counts: that is the
+-- point at which the component activates the slots.
+local function extra_pad_slots_ready()
+	if Dvar.lobby_maxLocalPlayers == nil or Dvar.lobby_maxLocalPlayers:get() <= 2 then
+		return false
+	end
+	for c = 1, SUPPORTED - 1 do
+		if Engine.IsControllerBeingUsed(c) == true then
+			return true
+		end
+	end
+	return false
+end
+
 local function controller_has_pad_slot(c)
-	return c < 2 or Engine.IsControllerBeingUsed(c) == true
+	return c < 2 or Engine.IsControllerBeingUsed(c) == true or extra_pad_slots_ready()
 end
 
 local function map_controller_pad(c, port)

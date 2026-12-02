@@ -171,7 +171,12 @@ or modified by the tests.
 No production splitscreen helpers are extracted or reimplemented. LUI routing,
 stock join/leave/seat publication, game timers, models and sandbox behavior are
 mocks, not real game integration;
-controller-list/update-dialog paths are not covered by this suite.
+the update-dialog path is not covered by this suite. The controller list
+(Options > Controls) is covered with a stock-shaped `OptionGamepadSettingsPC`
+double and a pad-table double that fails when a pad is mapped to controller 2/3
+before the component relocated the pad table: players 3/4 are offered only when
+`lobby_maxLocalPlayers` exceeds 2 and a guest is seated, a keyboard player 1
+choosing no pad hands it to the first padless player, and choices swap pads.
 `lupa` supplies its bundled Lua runtime, not the
 game's VM. Use the existing validation environment's Python with `--require-lua`
 when Lua coverage must not be skipped.
