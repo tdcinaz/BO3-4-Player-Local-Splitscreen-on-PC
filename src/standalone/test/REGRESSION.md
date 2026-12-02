@@ -176,7 +176,9 @@ the update-dialog path is not covered by this suite. The controller list
 double and a pad-table double that fails when a pad is mapped to controller 2/3
 before the component relocated the pad table: players 3/4 are offered only when
 `lobby_maxLocalPlayers` exceeds 2 and a guest is seated, a keyboard player 1
-choosing no pad hands it to the first padless player, and choices swap pads.
+choosing no pad hands it to the first padless player, choices swap pads, and the
+list lets an open dropdown keep its priority (`m_managedItemPriority`, as the
+stock Graphics/Sound lists) so rows below it cannot take its mouse clicks.
 `lupa` supplies its bundled Lua runtime, not the
 game's VM. Use the existing validation environment's Python with `--require-lua`
 when Lua coverage must not be skipped.

@@ -616,6 +616,11 @@ local function add_controller_entries(list)
 	if stock_at == nil then
 		return
 	end
+	-- Stock had one dropdown, the last row. With rows below an open dropdown the list's own
+	-- focus priority (LUIList.lua: 100 on gain_focus, 0 on lose_focus) lifted the row under
+	-- the mouse above the open dropdown, which then took the click. Let the dropdown own its
+	-- priority (OptionDropdown.lua: 100 while open), as the stock Graphics and Sound lists do.
+	list.m_managedItemPriority = true
 	local stock = items[stock_at]
 	Engine.SetModelValue(Engine.CreateModel(stock.model, "label"), "Player 2 controller")
 	Engine.SetModelValue(Engine.CreateModel(stock.model, "setFunction"), function(controller, port)

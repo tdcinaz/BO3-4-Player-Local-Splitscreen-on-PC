@@ -1420,6 +1420,7 @@ local function install_controller_options(s, connected)
 			end
 		end
 		rows.text = table.concat(rows.labels, ",")
+		rows.managed_priority = list.m_managedItemPriority == true
 		return rows
 	end
 end
@@ -1435,7 +1436,10 @@ function tests.controller_list_offers_players_3_4_once_pad_slots_exist(productio
 	s.ports[0], s.used[1], s.max = 0, true, 2 -- Players 3/4 disabled (or online).
 	assert(open().text == two)
 	s.max, s.pad_slots_ready = 4, true
-	assert(open().text == two .. ",Player 3 controller,Player 4 controller")
+	local rows = open()
+	assert(rows.text == two .. ",Player 3 controller,Player 4 controller")
+	-- Rows below an open dropdown must not rise above it under the mouse.
+	assert(rows.managed_priority)
 end
 
 function tests.keyboard_player_1_hands_pads_to_players_3_and_4(production)
